@@ -41,7 +41,7 @@ npm test            # tests unitarios
 npm run typecheck   # chequeo de tipos
 ```
 
-Los tests son unitarios, usan el runner nativo de Node (`node:test`) y viven junto al código (`*.test.ts`). Cubren la lógica propia que puede romperse sin que se note: filtros y parseo de cada fuente, selección de modelos y filtrado de resultados de Gemini, y formatos de cada perfil. No se conectan a ningún servicio: `fetch` se simula con respuestas armadas a partir de las reales (`test-helpers/mockFetch.ts`), y `test-helpers/blockNetwork.ts` hace fallar cualquier request que un test no haya simulado. El workflow `tests.yml` los corre en cada push y pull request, sin descargar el Chrome de Puppeteer porque los tests no lo usan.
+Los tests son unitarios, usan el runner nativo de Node (`node:test`) y viven junto al código (`*.test.ts`). Cubren la lógica propia que puede romperse sin que se note: filtros y parseo de cada fuente, selección de modelos y filtrado de resultados de Gemini, y formatos de cada perfil. No se conectan a ningún servicio: `fetch` se simula con respuestas armadas a partir de las reales (`test-helpers/mockFetch.ts`). El workflow `tests.yml` los corre en cada push y pull request.
 
 Quedan fuera los scrapers de `daily-deals-report`, que extraen los datos dentro de un navegador real con Puppeteer.
 
@@ -51,12 +51,12 @@ Los scripts `*-test` (por ejemplo `daily-jobs-report-test`) no son tests automat
 
 `daily-jobs-report` se ejecuta para un perfil (`daily-jobs-report/profiles/`). Cada perfil define sus fuentes de ofertas, los criterios que Gemini usa para evaluarlas, cómo se muestra el pago y el chat de Telegram de destino; la consulta a Gemini, el ranking y el armado del mensaje se comparten.
 
-| Perfil | Búsqueda | Fuentes | Pago mostrado | Ofertas por día |
-| :--- | :--- | :--- | :--- | :--- |
-| `alejandro` | Desarrollo frontend/full stack, remoto o en CABA y alrededores | Get on Board, RemoteOK, Remotive, FreeHire, LinkedIn | USD/hora y su equivalente en ARS | 1 |
-| `alejandro-exactas` | Puestos para estudiantes de Ciencias de la Computación afines a desarrollo de software, remoto o en CABA y alrededores | Exactas UBA | USD/hora y su equivalente en ARS | Todas las nuevas |
-| `mariana` | Comercio, caja, atención al cliente, ayudante de cocina, cuidado de personas mayores y búsquedas inclusivas (CUD), remoto o en CABA y alrededores | Bumeran, Computrabajo, LinkedIn | ARS/mes | 4 |
-| `stefy` | Ventas/comercio (especialmente indumentaria), caja, atención al cliente, reposición, promoción, eventos, ayudante de cocina, cuidado de niños y adultos y manicuría, remoto o en CABA y alrededores | Bumeran, Computrabajo, LinkedIn | ARS/mes | 3 |
+| Perfil | Búsqueda | Fuentes | Pago mostrado |
+| :--- | :--- | :--- | :--- |
+| `alejandro` | Desarrollo frontend/full stack, remoto o en CABA y alrededores | Get on Board, RemoteOK, Remotive, FreeHire, LinkedIn | USD/hora y su equivalente en ARS |
+| `alejandro-exactas` | Puestos para estudiantes de Ciencias de la Computación afines a desarrollo de software, remoto o en CABA y alrededores | Exactas UBA | USD/hora y su equivalente en ARS |
+| `mariana` | Comercio, caja, atención al cliente, ayudante de cocina, cuidado de personas mayores y búsquedas inclusivas (CUD), remoto o en CABA y alrededores | Bumeran, Computrabajo, LinkedIn | ARS/mes |
+| `stefy` | Ventas/comercio (especialmente indumentaria), caja, atención al cliente, reposición, promoción, eventos, ayudante de cocina, cuidado de niños y adultos y manicuría, remoto o en CABA y alrededores | Bumeran, Computrabajo, LinkedIn | ARS/mes |
 
 Bumeran se consulta mediante la API interna de su sitio, y Computrabajo y LinkedIn leyendo sus páginas públicas, ya que ninguno ofrece una API pública abierta; un cambio en esos sitios puede romper la extracción sin aviso. FreeHire (`freehire.me`) se usa para obtener ofertas de tecnología desde su API JSON pública.
 
@@ -86,4 +86,4 @@ El proyecto lee variables desde el archivo `.env` en desarrollo o desde los Secr
 
 ## Automatización en GitHub Actions
 
-Los workflows ubicados en `.github/workflows/` están configurados con triggers de tipo `schedule` (cron UTC) y `workflow_dispatch` (ejecución manual). Se ejecutan en runners `ubuntu-latest` con Node.js 24.
+Los workflows ubicados en `.github/workflows/` están configurados con triggers de tipo `schedule` (cron UTC) y `workflow_dispatch` (ejecución manual). Se ejecutan en runners `ubuntu-latest` con Node.js 24. Para evitar alertas fuera de hora si GitHub Actions demora la ejecución, los mensajes de Telegram se envían en silencio (`disable_notification`) entre las 21:00 y las 11:00 hora argentina.

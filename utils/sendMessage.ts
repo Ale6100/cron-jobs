@@ -25,7 +25,23 @@ type SendMessageTelegramParams = {
   token: string;
   chatId: string;
   text: string;
+  now?: Date;
 }
+
+const ARGENTINA_TIME_ZONE = 'America/Argentina/Buenos_Aires';
+const QUIET_HOURS_START = 21;
+const QUIET_HOURS_END = 11;
+
+export const isQuietHoursArgentina = (now: Date = new Date()): boolean => {
+  const hour = Number(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: ARGENTINA_TIME_ZONE,
+      hour: '2-digit',
+      hourCycle: 'h23',
+    }).format(now),
+  );
+  return hour >= QUIET_HOURS_START || hour < QUIET_HOURS_END;
+};
 
 type AbortSignalLike = Pick<AbortSignal, 'aborted' | 'addEventListener'>;
 
@@ -47,20 +63,26 @@ const fetchWithNativeAbortSignal: typeof fetch = (input, init) => {
   return globalThis.fetch(input, { ...init, signal: controller.signal });
 };
 
-export const sendMessageTelegram = async ({ token, chatId, text }: SendMessageTelegramParams) => {
+export const sendMessageTelegram = async ({ token, chatId, text, now = new Date() }: SendMessageTelegramParams) => {
   const bot = new Bot(token, {
     client: {
       fetch: fetchWithNativeAbortSignal,
     },
   });
+  const disableNotification = isQuietHoursArgentina(now);
 
   try {
-    const message = await bot.api.sendMessage(chatId, text, { parse_mode: 'Markdown' });
+    const message = await bot.api.sendMessage(chatId, text, {
+      parse_mode: 'Markdown',
+      disable_notification: disableNotification,
+    });
     console.log(`Mensaje enviado a Telegram (message_id ${message.message_id})`);
   } catch (error) {
     if (error instanceof GrammyError && error.error_code === 400 && error.description.includes("can't parse entities")) {
       console.warn(`Aviso: Telegram rechazó parse_mode 'Markdown' (${error.description}). Reenviando mensaje como texto plano...`);
-      const fallbackMessage = await bot.api.sendMessage(chatId, text);
+      const fallbackMessage = await bot.api.sendMessage(chatId, text, {
+        disable_notification: disableNotification,
+      });
       console.log(`Mensaje enviado a Telegram en texto plano (message_id ${fallbackMessage.message_id})`);
       return;
     }

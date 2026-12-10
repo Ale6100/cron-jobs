@@ -4,7 +4,15 @@
     {
       "label": "agents:update",
       "type": "shell",
-      "command": "npm run agents:update",
+      "command": "git fetch -q --depth 1 https://github.com/Ale6100/Templates-IA.git main && git show FETCH_HEAD:AGENTS-template.md > AGENTS.md",
+      "windows": {
+        "options": {
+          "shell": {
+            "executable": "cmd.exe",
+            "args": ["/d", "/c"]
+          }
+        }
+      },
       "runOptions": { "runOn": "folderOpen" },
       "presentation": { "reveal": "silent", "close": true, "panel": "dedicated" },
       "problemMatcher": []
