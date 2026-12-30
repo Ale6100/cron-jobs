@@ -107,6 +107,7 @@ Cuando corresponda, resolvelo en un solo intercambio con el programador:
 
 **Qué informar en tu respuesta**:
 
+- Si el cambio se nota al usar la aplicación, contá en pocas palabras y sin un formato fijo dónde verlo desde el punto de vista del usuario: a qué pantalla ir, qué hacer y qué va a notar distinto. Aclará lo que haga falta para que aparezca y no sea evidente (un rol, ciertos datos, un flag). Si se ve en muchos lugares, nombrá los más representativos.
 - Avisá si implementaste algo que el programador no pidió, y si creaste, moviste, renombraste o borraste archivos. Si modificaste `pendiente.md`, resumí qué sumaste, cambiaste o quitaste.
 - Mencioná brevemente si agregaste, modificaste o quitaste tests. Si agregaste, indicá qué casos cubriste, los casos relevantes que dejaste afuera y qué expectativas se basan en una regla confirmada (README o programador) y cuáles en el contrato que deduciste de su uso.
 - De las verificaciones automáticas, avisá solo si algo falla, si no pudiste correr algo (un comando roto, un error de entorno) o si dejaste sin correr alguna que correspondía.

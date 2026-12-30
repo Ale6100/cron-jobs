@@ -71,6 +71,7 @@ describe("fetchAvailableGeminiModels", () => {
         "gemini-3.1-pro-preview",
         "gemini-4-argon",
         "gemini-4-neon",
+        "gemini-4-helium",
         "gemini-3.5-flash",
         "gemini-3.5-flash-lite",
         "gemini-3.1-flash-lite-preview",
@@ -83,9 +84,9 @@ describe("fetchAvailableGeminiModels", () => {
     }));
 
     assert.deepEqual(await fetchAvailableGeminiModels("key"), [
+      "gemini-4-helium",
       "gemini-4-hydrogen",
       "gemini-4-neon",
-      "gemini-4-argon",
       "gemini-4-carbon",
       "gemini-3.5-flash-lite",
       "gemini-3.5-flash",
@@ -102,6 +103,8 @@ describe("fetchAvailableGeminiModels", () => {
         { name: "models/gemini-3.5-pro", supportedGenerationMethods: ["generateContent"] },
         { name: "models/gemini-3.5-flash", supportedGenerationMethods: ["generateContent"] },
         { name: "models/gemini-3.7-flash", supportedGenerationMethods: ["generateContent"] },
+        { name: "models/gemini-4-argon", supportedGenerationMethods: ["generateContent"] },
+        { name: "models/gemini-helium", supportedGenerationMethods: ["generateContent"] },
         { name: "models/gemini-3.7-flash-tts", supportedGenerationMethods: ["generateContent"] },
         { name: "models/gemini-2.5-flash", supportedGenerationMethods: ["generateContent"] },
         { name: "models/gemini-3.8-flash", supportedGenerationMethods: ["embedContent"] },
@@ -111,14 +114,34 @@ describe("fetchAvailableGeminiModels", () => {
     assert.deepEqual(await fetchAvailableGeminiModels("key"), ["gemini-3.7-flash", "gemini-3.5-flash", "gemini-3.5-pro"]);
   });
 
+  it("recorre todas las páginas si la API devuelve nextPageToken", async () => {
+    const requestedUrls: string[] = [];
+    mockFetch((url) => {
+      requestedUrls.push(url);
+      if (url.includes("pageToken=page-2")) {
+        return jsonResponse({
+          models: [{ name: "models/gemini-4-helium", supportedGenerationMethods: ["generateContent"] }],
+        });
+      }
+      return jsonResponse({
+        models: [{ name: "models/gemini-3.8-flash", supportedGenerationMethods: ["generateContent"] }],
+        nextPageToken: "page-2",
+      });
+    });
+
+    assert.deepEqual(await fetchAvailableGeminiModels("key"), ["gemini-4-helium", "gemini-3.8-flash"]);
+    assert.equal(requestedUrls.length, 2);
+    assert.match(requestedUrls[1] ?? "", /pageToken=page-2/);
+  });
+
   it("usa la lista de respaldo si la API no ofrece ningún modelo apto", async () => {
     mockFetch(() => jsonResponse({ models: [{ name: "models/gemini-2.0-flash", supportedGenerationMethods: ["generateContent"] }] }));
-    assert.deepEqual(await fetchAvailableGeminiModels("key"), ["gemini-4-hydrogen", "gemini-4-neon", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash"]);
+    assert.deepEqual(await fetchAvailableGeminiModels("key"), ["gemini-4-helium", "gemini-4-hydrogen", "gemini-4-neon", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash"]);
   });
 
   it("usa la lista de respaldo si no puede consultar los modelos", async () => {
     mockFetch(() => new Response("error", { status: 500 }));
-    assert.deepEqual(await fetchAvailableGeminiModels("key"), ["gemini-4-hydrogen", "gemini-4-neon", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash"]);
+    assert.deepEqual(await fetchAvailableGeminiModels("key"), ["gemini-4-helium", "gemini-4-hydrogen", "gemini-4-neon", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash"]);
   });
 });
 

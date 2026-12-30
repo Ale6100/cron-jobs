@@ -61,28 +61,41 @@ export const describeQuotaError = (errorBody: string): string => {
 };
 
 const getModelSpeedPriority = (name: string): number => {
+  if (name.includes("helium")) return 0;
   if (name.includes("flash")) {
-    return name.includes("lite") ? 0 : 1;
+    return name.includes("lite") ? 1 : 2;
   }
-  if (name.includes("hydrogen")) return 0;
-  if (name.includes("neon")) return 1;
-  if (name.includes("argon") || name.includes("pro")) return 2;
-  if (name.includes("carbon")) return 3;
-  return 4;
+  if (name.includes("hydrogen")) return 1;
+  if (name.includes("neon")) return 2;
+  if (name.includes("pro")) return 3;
+  if (name.includes("carbon")) return 4;
+  return 5;
 };
 
 export const fetchAvailableGeminiModels = async (apiKey: string): Promise<string[]> => {
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
-    if (!res.ok) {
-      throw new Error(`Google API respondió ${res.status}`);
-    }
-    const data = (await res.json()) as {
-      models?: Array<{
-        name: string;
-        supportedGenerationMethods?: string[];
-      }>;
-    };
+    const allModels: Array<{
+      name: string;
+      supportedGenerationMethods?: string[];
+    }> = [];
+    let pageToken: string | undefined;
+
+    do {
+      const pageParam = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "";
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}&pageSize=1000${pageParam}`);
+      if (!res.ok) {
+        throw new Error(`Google API respondió ${res.status}`);
+      }
+      const data = (await res.json()) as {
+        models?: Array<{
+          name: string;
+          supportedGenerationMethods?: string[];
+        }>;
+        nextPageToken?: string;
+      };
+      allModels.push(...(data.models || []));
+      pageToken = data.nextPageToken;
+    } while (pageToken);
 
     const extractVersion = (name: string): number => {
       const match = name.match(/gemini-(\d+(?:\.\d+)?)/);
@@ -90,12 +103,13 @@ export const fetchAvailableGeminiModels = async (apiKey: string): Promise<string
       return versionStr ? parseFloat(versionStr) : 0;
     };
 
-    const models = (data.models || [])
+    const models = allModels
       .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
       .map((m) => m.name.replace(/^models\//, ""))
       .filter(
         (name) =>
           name.startsWith("gemini") &&
+          !name.includes("argon") &&
           !name.includes("tts") &&
           !name.includes("image") &&
           !name.includes("transcribe") &&
@@ -120,7 +134,7 @@ export const fetchAvailableGeminiModels = async (apiKey: string): Promise<string
     console.warn("Aviso: No se pudo obtener la lista dinámica de modelos de Gemini, usando modelos de respaldo:", error);
   }
 
-  return ["gemini-4-hydrogen", "gemini-4-neon", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash"];
+  return ["gemini-4-helium", "gemini-4-hydrogen", "gemini-4-neon", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash"];
 };
 
 export const evaluateJobsWithGemini = async (
